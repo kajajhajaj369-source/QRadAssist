@@ -88,7 +88,7 @@
         <!-- Left: Uploaded Radiograph & Probability Summary -->
         <div class="card summary-card">
           <h3>🔍 Multi-Label Disease Assessment</h3>
-          <p class="card-caption">Probability of findings based on DenseNet-121 multi-label classifier.</p>
+          <p class="card-caption">Uncalibrated model scores from the DenseNet-121 classifier. The 0.50 cutoff is for this demo only; a score below it does not rule out disease.</p>
 
           <div class="probabilities-list" id="probabilities-list">
             <!-- Dynamically populated probability bars -->
@@ -102,20 +102,21 @@
           </div>
         </div>
 
-        <!-- Right: AI-Generated Draft Radiology Report -->
+        <!-- Right: AI-Generated Draft Review Summary -->
         <div class="card findings-card">
-          <h3>📝 AI-Drafted Clinical Findings</h3>
-          <p class="card-caption">Automated clinical report synthesis grounded on predicted probabilities.</p>
+          <h3>📝 AI-Drafted Review Summary</h3>
+          <p class="card-caption">Threshold-based model flags for professional review; not a diagnosis.</p>
 
           <div class="report-block">
-            <h4 class="block-title">Key Observations (Threshold ≥ 0.50):</h4>
+            <h4 class="block-title">Model Flags (Demo Cutoff ≥ 0.50):</h4>
+            <p class="card-caption">The project's held-out report recorded 0/8 pneumonia cases detected by the full-GPU model at this cutoff. This small cohort is not a reliable estimate of general performance; do not use a below-cutoff score to rule out pneumonia.</p>
             <ul id="findings-list" class="findings-list">
               <!-- Dynamically populated findings -->
             </ul>
           </div>
 
           <div class="report-block">
-            <h4 class="block-title">Preliminary Radiologist Impression:</h4>
+            <h4 class="block-title">Model Summary for Clinical Review:</h4>
             <div id="impression-text" class="impression-box">
               <!-- Dynamically populated impression -->
             </div>

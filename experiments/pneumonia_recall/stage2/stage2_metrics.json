@@ -1,0 +1,189 @@
+{
+  "experiment": "stage2-fresh-optimizer-finetune",
+  "initial_checkpoint": "experiments\\pneumonia_recall\\full_cohort\\best_weighted_full_cohort.pt",
+  "initial_checkpoint_sha256": "cca1a599e45f4b37f3c9180fe59c666345a121c9fda0ea039063a6b0f4a8db93",
+  "fresh_optimizer": "Adam",
+  "learning_rate": 2e-06,
+  "scheduler": "CosineAnnealingLR",
+  "epochs": 2,
+  "batch_size": 8,
+  "training_partition": "data\\splits\\train_manifest.csv",
+  "train_images": 163476,
+  "train_validation_images": 8557,
+  "train_validation_patients": 2904,
+  "heldout_tuning_partition_reserved": "data\\splits\\val_manifest.csv",
+  "test_cohort_used": false,
+  "positive_weights": {
+    "Pneumonia": 6.769275188446045,
+    "Atelectasis": 2.0809760093688965,
+    "Pleural Effusion": 1.1447826623916626
+  },
+  "checkpoint_every_batches": 250,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss_mean_over_batches": 0.41561177924753023,
+      "train_only_validation": {
+        "labels": {
+          "Pneumonia": {
+            "samples": 7823,
+            "positive": 157,
+            "negative": 7666,
+            "auroc": 0.9134111911143756,
+            "average_precision": 0.3363188867608502
+          },
+          "Atelectasis": {
+            "samples": 7212,
+            "positive": 1370,
+            "negative": 5842,
+            "auroc": 0.7817759391469274,
+            "average_precision": 0.47276274963170833
+          },
+          "Pleural Effusion": {
+            "samples": 8281,
+            "positive": 3435,
+            "negative": 4846,
+            "auroc": 0.9232433478052697,
+            "average_precision": 0.8915315468189365
+          }
+        },
+        "thresholds": {
+          "Pneumonia": [
+            {
+              "threshold": 0.005,
+              "tp": 156,
+              "fp": 6614,
+              "tn": 1052,
+              "fn": 1,
+              "sensitivity": 0.9936305732484076,
+              "specificity": 0.13722932428906862,
+              "precision": 0.023042836041358938
+            },
+            {
+              "threshold": 0.01,
+              "tp": 155,
+              "fp": 5772,
+              "tn": 1894,
+              "fn": 2,
+              "sensitivity": 0.9872611464968153,
+              "specificity": 0.24706496217062354,
+              "precision": 0.026151510038805465
+            },
+            {
+              "threshold": 0.015,
+              "tp": 155,
+              "fp": 5134,
+              "tn": 2532,
+              "fn": 2,
+              "sensitivity": 0.9872611464968153,
+              "specificity": 0.33028959039916517,
+              "precision": 0.02930610701455852
+            },
+            {
+              "threshold": 0.02,
+              "tp": 154,
+              "fp": 4681,
+              "tn": 2985,
+              "fn": 3,
+              "sensitivity": 0.9808917197452229,
+              "specificity": 0.3893816853639447,
+              "precision": 0.03185108583247156
+            },
+            {
+              "threshold": 0.03,
+              "tp": 154,
+              "fp": 3966,
+              "tn": 3700,
+              "fn": 3,
+              "sensitivity": 0.9808917197452229,
+              "specificity": 0.4826506652752413,
+              "precision": 0.03737864077669903
+            },
+            {
+              "threshold": 0.05,
+              "tp": 148,
+              "fp": 3026,
+              "tn": 4640,
+              "fn": 9,
+              "sensitivity": 0.9426751592356688,
+              "specificity": 0.6052700234803027,
+              "precision": 0.04662885948330183
+            },
+            {
+              "threshold": 0.075,
+              "tp": 143,
+              "fp": 2299,
+              "tn": 5367,
+              "fn": 14,
+              "sensitivity": 0.910828025477707,
+              "specificity": 0.7001043569006,
+              "precision": 0.05855855855855856
+            },
+            {
+              "threshold": 0.1,
+              "tp": 136,
+              "fp": 1838,
+              "tn": 5828,
+              "fn": 21,
+              "sensitivity": 0.8662420382165605,
+              "specificity": 0.7602400208713801,
+              "precision": 0.06889564336372847
+            },
+            {
+              "threshold": 0.15,
+              "tp": 131,
+              "fp": 1289,
+              "tn": 6377,
+              "fn": 26,
+              "sensitivity": 0.8343949044585988,
+              "specificity": 0.831854943908166,
+              "precision": 0.09225352112676057
+            },
+            {
+              "threshold": 0.2,
+              "tp": 127,
+              "fp": 939,
+              "tn": 6727,
+              "fn": 30,
+              "sensitivity": 0.8089171974522293,
+              "specificity": 0.8775110879206888,
+              "precision": 0.11913696060037524
+            },
+            {
+              "threshold": 0.3,
+              "tp": 111,
+              "fp": 545,
+              "tn": 7121,
+              "fn": 46,
+              "sensitivity": 0.7070063694267515,
+              "specificity": 0.9289068614662145,
+              "precision": 0.16920731707317074
+            },
+            {
+              "threshold": 0.5,
+              "tp": 89,
+              "fp": 228,
+              "tn": 7438,
+              "fn": 68,
+              "sensitivity": 0.5668789808917197,
+              "specificity": 0.9702582833289851,
+              "precision": 0.2807570977917981
+            }
+          ]
+        },
+        "research_threshold_at_target_sensitivity": {
+          "threshold": 0.075,
+          "tp": 143,
+          "fp": 2299,
+          "tn": 5367,
+          "fn": 14,
+          "sensitivity": 0.910828025477707,
+          "specificity": 0.7001043569006,
+          "precision": 0.05855855855855856
+        }
+      }
+    }
+  ],
+  "selected_epoch": 1,
+  "candidate_sha256": "588447a9f0ca86b2fd87bc950abfc1785d8624605b2c41ff4fbc7479c90f6ed3"
+}

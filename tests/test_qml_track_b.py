@@ -85,6 +85,15 @@ def test_masked_loss_with_uncertain_labels():
     assert loss_all != loss_ignore
 
 
+def test_masked_loss_supports_positive_class_weights():
+    logits = torch.zeros((1, 2))
+    targets = torch.tensor([[1.0, 0.0]])
+    masks = torch.ones_like(targets)
+    weighted = masked_bce_with_logits(logits, targets, masks, pos_weight=torch.tensor([3.0, 1.0]))
+    expected = torch.tensor((3.0 * np.log(2.0) + np.log(2.0)) / 2.0, dtype=torch.float32)
+    assert torch.isclose(weighted, expected)
+
+
 def test_heads_reproducibility():
     """Verify deterministic output for both heads under fixed seeds."""
     torch.manual_seed(42)

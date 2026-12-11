@@ -1,6 +1,14 @@
-# Phase 0 dependencies only.
+# Runtime dependencies for preprocessing, inference, reporting, and the API.
 PyYAML>=6.0
-pytest>=8.0
 fastapi>=0.110.0
 uvicorn>=0.27.0
+python-multipart>=0.0.9
 httpx>=0.27.0
+numpy>=1.26.0
+Pillow>=10.0.0
+scikit-learn>=1.4.0
+
+# Install matching torch/torchvision builds for your platform and CUDA version.
+# See https://pytorch.org/get-started/locally/ before installing these packages.
+torch>=2.2.0
+torchvision>=0.17.0

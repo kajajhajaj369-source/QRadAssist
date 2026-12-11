@@ -50,7 +50,8 @@ import logging
 logger = logging.getLogger('train_full')
 
 
-# Canonical path used by the API loader – do not change without updating app.py.
+# Default destination for direct training calls. The API inference default is
+# configured separately in src/api/app.py to avoid training over this file.
 CHECKPOINT_PATH = Path(__file__).resolve().parents[0] / "best_model.pt"
 
 

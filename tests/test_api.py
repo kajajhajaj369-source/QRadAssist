@@ -56,11 +56,12 @@ def test_predict_success(monkeypatch):
     assert response.status_code == status.HTTP_200_OK
     data = response.json()
     assert "probabilities" in data
+    assert "uncalibrated" in data["score_semantics"].lower()
     probs = data["probabilities"]
-    # All probabilities should be 0.0 (sigmoid of 0)
+    # A zero logit maps to a probability of 0.5.
     for label in TARGET_LABELS:
         assert label in probs
-        assert abs(probs[label]) < 1e-6
+        assert abs(probs[label] - 0.5) < 1e-6
 
 # ---------------------------------------------------------------------------
 # Predict – invalid image
@@ -149,11 +150,11 @@ def test_gradcam_invalid_image(monkeypatch):
 # ---------------------------------------------------------------------------
 # Checkpoint override resolution test
 def test_checkpoint_path_resolution_env_override(monkeypatch):
-    from src.api.app import _get_checkpoint_path, CHECKPOINT_PATH
+    from src.api.app import _get_checkpoint_path, DEFAULT_INFERENCE_CHECKPOINT
     import os
 
     monkeypatch.delenv("QRADASSIST_CHECKPOINT_PATH", raising=False)
-    assert _get_checkpoint_path() == CHECKPOINT_PATH
+    assert _get_checkpoint_path() == DEFAULT_INFERENCE_CHECKPOINT
 
     custom_path = Path("experiments/full_gpu/best_full_model.pt")
     monkeypatch.setenv("QRADASSIST_CHECKPOINT_PATH", str(custom_path))
@@ -228,6 +229,7 @@ def test_analyze_success(monkeypatch):
 
     assert data["status"] == "success"
     assert "probabilities" in data
+    assert "uncalibrated" in data["score_semantics"].lower()
     assert "report" in data
     assert "heatmaps" in data
     assert "color_scheme" in data

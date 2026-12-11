@@ -203,8 +203,8 @@ function renderConsolidatedReport(data) {
         <div class="prob-bar-fill" style="width: ${pct}%; background: ${themeColor};"></div>
       </div>
       <div class="prob-footer">
-        <span class="prob-subtext">${prob >= 0.5 ? "Positive Finding (≥ 50%)" : "Negative / Sub-threshold (< 50%)"}</span>
-        <span class="prob-subtext">Predicted Prob: ${prob.toFixed(4)}</span>
+        <span class="prob-subtext">${prob >= 0.5 ? "Above demo review cutoff (≥ 50%)" : "Below demo cutoff; does not rule out disease"}</span>
+        <span class="prob-subtext">Uncalibrated model score: ${prob.toFixed(4)}</span>
       </div>
     `;
     probListContainer.appendChild(item);

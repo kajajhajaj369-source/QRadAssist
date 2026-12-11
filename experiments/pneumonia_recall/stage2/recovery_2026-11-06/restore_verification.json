@@ -1,0 +1,48 @@
+{
+  "verification": "passed",
+  "training_steps_run": 0,
+  "resume_checkpoint": "E:\\College\\QRadAssist\\experiments\\pneumonia_recall\\stage2\\latest_full_state.pt.tmp",
+  "resume_checkpoint_sha256": "ab6178fee83c8f2c803d9f75f79167fef4f686c0036b414ffb4bf6f3263a5304",
+  "recovery_directory": "E:\\College\\QRadAssist\\experiments\\pneumonia_recall\\stage2\\recovery_2026-11-06",
+  "restored_epoch_one_based": 2,
+  "restored_next_batch_zero_based_cursor": 3500,
+  "total_batches_per_epoch": 20435,
+  "restored_state_components": {
+    "model": true,
+    "optimizer": true,
+    "scheduler": true,
+    "rng": true,
+    "permutation": true,
+    "patient_disjoint_selection": true
+  },
+  "model_tensor_count": 727,
+  "optimizer_state_entries": 364,
+  "scheduler_state": {
+    "T_max": 2,
+    "eta_min": 0.0,
+    "base_lrs": [
+      2e-06
+    ],
+    "last_epoch": 1,
+    "_step_count": 2,
+    "_is_initial": false,
+    "_get_lr_called_within_step": false,
+    "_last_lr": [
+      1e-06
+    ]
+  },
+  "permutation_length": 163476,
+  "rng_components": [
+    "cuda",
+    "numpy",
+    "python",
+    "torch"
+  ],
+  "gradient_update_images": 163476,
+  "epoch_selection_images": 8557,
+  "epoch_selection_patients": 2904,
+  "gradient_update_patient_overlap_with_selection": 0,
+  "selection_indices_in_gradient_updates": 0,
+  "reserved_tuning_cohort_loaded": false,
+  "held_out_cohort_loaded": false
+}

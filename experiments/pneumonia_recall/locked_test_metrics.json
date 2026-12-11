@@ -1,0 +1,74 @@
+{
+  "device": "cuda",
+  "test_source": "data\\raw\\chexpert-small\\valid.csv",
+  "cohort": "frontal views from CheXpert official validation cohort; internal held-out cohort, not external-site testing",
+  "patients": 200,
+  "candidate_threshold": 0.03,
+  "candidate_threshold_source": "preselected on internal tuning data to meet at least 90% sensitivity; not changed using this cohort",
+  "baseline_checkpoint_sha256": "4b74019200acc0d0e7a9cdc7d5e005a6fb31ad55a482e947759808fd9726315a",
+  "candidate_checkpoint_sha256": "12963fa45633dbef0331918e6a2ba756ed25c92be8eb68d2bbb7ebfbce115021",
+  "tuning_selected_epoch": 3,
+  "pneumonia": {
+    "baseline_at_0_5": {
+      "samples": 202,
+      "positive": 8,
+      "negative": 194,
+      "auroc": 0.8182989690721649,
+      "average_precision": 0.15883664326216607,
+      "brier_score": 0.037514541298151016,
+      "threshold_metrics": {
+        "threshold": 0.5,
+        "tp": 0,
+        "fp": 0,
+        "tn": 194,
+        "fn": 8,
+        "sensitivity": 0.0,
+        "specificity": 1.0,
+        "precision": 0.0
+      }
+    },
+    "baseline_at_candidate_threshold": {
+      "samples": 202,
+      "positive": 8,
+      "negative": 194,
+      "auroc": 0.8182989690721649,
+      "average_precision": 0.15883664326216607,
+      "brier_score": 0.037514541298151016,
+      "threshold_metrics": {
+        "threshold": 0.03,
+        "tp": 3,
+        "fp": 27,
+        "tn": 167,
+        "fn": 5,
+        "sensitivity": 0.375,
+        "specificity": 0.8608247422680413,
+        "precision": 0.1
+      }
+    },
+    "candidate_at_locked_threshold": {
+      "samples": 202,
+      "positive": 8,
+      "negative": 194,
+      "auroc": 0.6565721649484536,
+      "average_precision": 0.1086375206567129,
+      "brier_score": 0.051989950239658356,
+      "threshold_metrics": {
+        "threshold": 0.03,
+        "tp": 6,
+        "fp": 120,
+        "tn": 74,
+        "fn": 2,
+        "sensitivity": 0.75,
+        "specificity": 0.38144329896907214,
+        "precision": 0.047619047619047616
+      }
+    },
+    "candidate_sensitivity_patient_cluster_bootstrap_95ci": [
+      0.4,
+      1.0
+    ],
+    "bootstrap_resamples": 2000,
+    "bootstrap_seed": 42
+  },
+  "note": "This evaluation does not establish clinical validity. The cohort is small and from the same CheXpert source; no independent external-site test was available."
+}

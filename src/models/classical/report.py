@@ -31,19 +31,19 @@ def _format_findings(prob_dict: Mapping[str, float], threshold: float) -> list[s
     findings = []
     for disease, prob in prob_dict.items():
         if prob >= threshold:
-            findings.append(f"{disease} (probability {prob:.2f})")
+            findings.append(f"{disease} (model score {prob:.2f}; above the review cutoff)")
     return findings
 
 
 def _compose_impression(findings: Sequence[str]) -> str:
     """Compose a short impression paragraph from *findings*.
 
-    If no findings are present, a generic "no acute disease" statement is used.
+    If no findings cross the score threshold, describe only that model result.
     """
     if not findings:
-        return "No acute cardiopulmonary findings identified."
+        return "No target findings exceeded the configured model threshold. This does not rule out disease; clinician review is required."
     joined = ", ".join(findings)
-    return f"Findings suggest: {joined}."
+    return f"The model flagged these target findings for professional review: {joined}."
 
 
 def generate_report(

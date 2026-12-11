@@ -6,17 +6,15 @@ HTTP 503. Errors are returned as standard FastAPI ``HTTPException`` with conci
 messages; stack traces are not exposed.
 """
 
-from fastapi import FastAPI, HTTPException, UploadFile, File, status, Form
+from functools import lru_cache
+import logging
 import io
 import os
 from pathlib import Path
 from typing import Any, Dict, List
 
-import numpy as np
 import torch
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile, status
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from PIL import Image
 
 import sys
@@ -27,43 +25,39 @@ if str(_SRC_DIR) not in sys.path:
 # Project imports
 from models.classical.model import DenseNet121MultiLabel
 from models.classical.report import generate_report
-from models.classical.training import CHECKPOINT_PATH
 from models.classical.xai import gradcam
 from preprocessing.labels import TARGET_LABELS
-from preprocessing.transforms import DeterministicPreprocessor, PreprocessConfig
+from preprocessing.transforms import DeterministicPreprocessor
 
 app = FastAPI(title="QRadAssist API", version="0.1")
+logger = logging.getLogger(__name__)
 
-# Enable CORS for development (allow all origins). Adjust in production.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+DEFAULT_INFERENCE_CHECKPOINT = Path(__file__).resolve().parents[2] / "experiments" / "full_gpu" / "best_full_model.pt"
 
 
 def _get_checkpoint_path() -> Path:
     """Return the checkpoint path to use for inference.
 
-    Defaults to the production CHECKPOINT_PATH (src/models/classical/best_model.pt),
-    or uses the override path specified in QRADASSIST_CHECKPOINT_PATH if set.
+    Defaults to the full-GPU checkpoint, which ranked better than the older
+    source checkpoint on the patient-separated tuning cohort. Set
+    QRADASSIST_CHECKPOINT_PATH to select another compatible checkpoint.
     """
     override = os.environ.get("QRADASSIST_CHECKPOINT_PATH")
     if override:
         return Path(override)
-    return CHECKPOINT_PATH
+    return DEFAULT_INFERENCE_CHECKPOINT
 
 
-def _load_model() -> DenseNet121MultiLabel:
+@lru_cache(maxsize=2)
+def _load_model_for_checkpoint(checkpoint_path: str) -> DenseNet121MultiLabel:
     """Load the classical DenseNet‑121 model.
 
     The function loads weights from the configured checkpoint path. If the file
     does not exist or cannot be loaded, an HTTPException with status 503 is raised.
     pretrained=False is used to avoid external network calls.
     """
-    ckpt_path = _get_checkpoint_path()
+    ckpt_path = Path(checkpoint_path)
     model = DenseNet121MultiLabel(pretrained=False)  # avoid external download
     if not ckpt_path.is_file():
         raise HTTPException(
@@ -77,11 +71,34 @@ def _load_model() -> DenseNet121MultiLabel:
         model.load_state_dict(state)
         model.eval()
         return model
-    except Exception as exc:  # pragma: no cover – defensive
+    except Exception:  # pragma: no cover – defensive
+        # Keep filesystem paths and internal exception details out of API responses.
+        logger.exception("Model checkpoint could not be loaded.")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Failed to load model checkpoint: {exc}",
+            detail="Failed to load model checkpoint; inference unavailable.",
         )
+
+
+def _load_model() -> DenseNet121MultiLabel:
+    """Load once per checkpoint path and reuse weights across requests."""
+    return _load_model_for_checkpoint(str(_get_checkpoint_path().resolve()))
+
+
+def _read_image_upload(file: UploadFile) -> bytes:
+    """Read a bounded image upload and reject non-image content types."""
+    if file.content_type and not file.content_type.lower().startswith("image/"):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Uploaded file must be an image.",
+        )
+    data = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="Uploaded image exceeds the 20 MiB limit.",
+        )
+    return data
 
 def _preprocess_image(file_bytes: bytes) -> torch.Tensor:
     """Convert uploaded image bytes into a torch tensor suitable for the model.
@@ -91,14 +108,23 @@ def _preprocess_image(file_bytes: bytes) -> torch.Tensor:
     """
     try:
         img = Image.open(io.BytesIO(file_bytes))
+        img.verify()
+        img = Image.open(io.BytesIO(file_bytes))
+        img.load()
     except Exception as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Uploaded file is not a valid image.",
         ) from exc
     # Ensure image is in a supported mode (grayscale is enforced by the preprocessor)
     preprocessor = DeterministicPreprocessor()
-    arr = preprocessor(img)  # numpy array (1, H, W)
+    try:
+        arr = preprocessor(img)  # numpy array (1, H, W)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Uploaded file is not a valid supported image.",
+        ) from exc
     tensor = torch.from_numpy(arr).unsqueeze(0)  # (1, 1, H, W)
     return tensor.float()
 
@@ -111,9 +137,6 @@ def _probabilities_to_dict(probs: torch.Tensor) -> Dict[str, float]:
 def health() -> Dict[str, str]:
     """Simple health‑check endpoint."""
     return {"status": "ok"}
-
-# New endpoint: expose target disease labels
-from typing import List
 
 @app.get("/labels", response_model=List[str])
 def get_labels() -> List[str]:
@@ -130,20 +153,17 @@ def predict(file: UploadFile = File(...)) -> Dict[str, Any]:
     Returns a mapping from disease name to probability (float). Errors are reported
     with appropriate HTTP status codes.
     """
-    if file.content_type and not file.content_type.startswith("image/"):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Uploaded file must be an image.",
-        )
-    image_bytes = file.file.read()
+    image_bytes = _read_image_upload(file)
     tensor = _preprocess_image(image_bytes)
     model = _load_model()
     with torch.no_grad():
         logits = model(tensor)
-        # Return raw logits for compatibility with tests (zero logits => zero probabilities)
-        probs = logits.squeeze().cpu()
+        probs = torch.sigmoid(logits).squeeze().cpu()
 
-    return {"probabilities": _probabilities_to_dict(probs)}
+    return {
+        "probabilities": _probabilities_to_dict(probs),
+        "score_semantics": "Uncalibrated sigmoid model scores; not diagnostic probabilities.",
+    }
 
 @app.post("/report")
 def report(file: UploadFile = File(...)) -> Dict[str, Any]:
@@ -152,12 +172,7 @@ def report(file: UploadFile = File(...)) -> Dict[str, Any]:
     The endpoint re‑uses the inference logic and then formats the probabilities
     via :func:`models.classical.report.generate_report`.
     """
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Uploaded file must be an image.",
-        )
-    image_bytes = file.file.read()
+    image_bytes = _read_image_upload(file)
     tensor = _preprocess_image(image_bytes)
     model = _load_model()
     with torch.no_grad():
@@ -178,15 +193,10 @@ def gradcam_endpoint(
     """
     if disease not in TARGET_LABELS:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"Disease '{disease}' is not a recognized target label.",
         )
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Uploaded file must be an image.",
-        )
-    image_bytes = file.file.read()
+    image_bytes = _read_image_upload(file)
     tensor = _preprocess_image(image_bytes)
     model = _load_model()
     class_idx = TARGET_LABELS.index(disease)
@@ -204,12 +214,7 @@ def analyze(file: UploadFile = File(...)) -> Dict[str, Any]:
     probabilities, draft radiology report, and individual Grad-CAM heatmaps
     for all target conditions in a single consolidated response.
     """
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Uploaded file must be an image.",
-        )
-    image_bytes = file.file.read()
+    image_bytes = _read_image_upload(file)
     tensor = _preprocess_image(image_bytes)
     model = _load_model()
 
@@ -233,16 +238,18 @@ def analyze(file: UploadFile = File(...)) -> Dict[str, Any]:
                 "heatmap": hm.tolist(),
                 "status": "success",
             }
-        except Exception as exc:
+        except Exception:
+            logger.exception("Grad-CAM generation failed for %s.", disease)
             heatmaps[disease] = {
                 "heatmap": None,
                 "status": "error",
-                "error": f"Grad-CAM generation failed for {disease}: {str(exc)}",
+                "error": f"Grad-CAM generation failed for {disease}.",
             }
 
     return {
         "status": "success",
         "probabilities": probs_dict,
+        "score_semantics": "Uncalibrated sigmoid model scores; the 0.5 cutoff is a demo threshold, not a clinical operating point.",
         "raw_logits": raw_logits_dict,
         "report": report_dict,
         "heatmaps": heatmaps,
